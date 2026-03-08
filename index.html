@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>roger's launchpad</title>
+  <meta name="robots" content="noindex, nofollow" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -257,9 +258,70 @@
       .page { padding: 3rem 1rem 2rem; }
       header h1 { font-size: 2.4rem; }
     }
+
+    /* ── Password gate ── */
+    #gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0a0612;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.2rem;
+      padding: 2rem;
+    }
+    #gate h2 {
+      font-family: 'Special Elite', cursive;
+      font-size: 1.8rem;
+      background: linear-gradient(90deg, #a855f7, #ec4899, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    #gate p { color: #9b8ec4; font-size: 0.9rem; letter-spacing: 0.08em; }
+    #gate input {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(168,85,247,0.4);
+      border-radius: 10px;
+      color: #e8deff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 1rem;
+      padding: 0.75rem 1.2rem;
+      width: 100%;
+      max-width: 320px;
+      outline: none;
+      text-align: center;
+      letter-spacing: 0.1em;
+    }
+    #gate input:focus { border-color: #a855f7; box-shadow: 0 0 0 3px rgba(168,85,247,0.2); }
+    #gate button {
+      background: linear-gradient(90deg, #a855f7, #7c3aed);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 0.75rem 2rem;
+      transition: opacity 0.2s;
+    }
+    #gate button:hover { opacity: 0.85; }
+    #gate .error { color: #f87171; font-size: 0.85rem; min-height: 1.2rem; }
   </style>
 </head>
 <body>
+
+<!-- Password Gate -->
+<div id="gate">
+  <h2>✦ roger's launchpad ✦</h2>
+  <p>enter password to continue</p>
+  <input type="password" id="pw-input" placeholder="••••••••" autocomplete="current-password" />
+  <button onclick="checkGate()">Enter ✦</button>
+  <div class="error" id="pw-error"></div>
+</div>
 
 <canvas id="star-canvas"></canvas>
 <div id="sparkles"></div>
@@ -288,6 +350,39 @@
 </div>
 
 <script>
+  /* ── Password gate ── */
+  (function () {
+    const HASH = '0d3a90423860092472866dc909adb178af9f7e2790a3f0d6925c87b015633300';
+    const gate = document.getElementById('gate');
+
+    // Check session
+    if (sessionStorage.getItem('rl_auth') === HASH) {
+      gate.style.display = 'none';
+    }
+
+    async function hashStr(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+
+    window.checkGate = async function () {
+      const val = document.getElementById('pw-input').value;
+      const h = await hashStr(val);
+      if (h === HASH) {
+        sessionStorage.setItem('rl_auth', HASH);
+        gate.style.display = 'none';
+      } else {
+        document.getElementById('pw-error').textContent = 'incorrect password — try again';
+        document.getElementById('pw-input').value = '';
+        document.getElementById('pw-input').focus();
+      }
+    };
+
+    document.getElementById('pw-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') window.checkGate();
+    });
+  })();
+
   /* ── Star field ── */
   (function () {
     const canvas = document.getElementById('star-canvas');
