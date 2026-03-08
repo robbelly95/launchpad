@@ -381,6 +381,23 @@
     document.getElementById('pw-input').addEventListener('keydown', e => {
       if (e.key === 'Enter') window.checkGate();
     });
+
+    // Inject token into all app card links so other apps auto-login
+    function injectTokens() {
+      document.querySelectorAll('a.card[href]').forEach(link => {
+        const url = new URL(link.href);
+        url.searchParams.set('token', HASH);
+        link.href = url.toString();
+      });
+    }
+
+    // Run on load if already authed, or after successful login
+    if (sessionStorage.getItem('rl_auth') === HASH) injectTokens();
+    const _origCheckGate = window.checkGate;
+    window.checkGate = async function() {
+      await _origCheckGate();
+      if (sessionStorage.getItem('rl_auth') === HASH) injectTokens();
+    };
   })();
 
   /* ── Star field ── */
